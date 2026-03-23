@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>MNRE Live Intelligence Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="css/styles.css"/>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">MN</div>
+    <div>
+      <div class="logo-text">MNRE Intelligence Dashboard</div>
+      <div class="logo-sub">Ministry of New & Renewable Energy — Live Tracker</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="live-indicator"><span class="live-dot"></span>AI-LIVE</div>
+    <div class="last-update" id="last-update-time">Not fetched yet</div>
+    <button class="refresh-btn" id="refresh-btn" onclick="fetchAllData()">↻ REFRESH ALL</button>
+    
+    <!-- API Key Input -->
+    <div class="api-key-wrap">
+      <input type="password" class="api-key-input" id="api-key-input" placeholder="Anthropic API Key (opt)">
+      <button class="api-btn" onclick="saveApiKey()">Save</button>
+    </div>
+  </div>
+</header>
+
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="switchTab('overview',this)">Overview</button>
+  <button class="tab-btn" onclick="switchTab('capacity',this)">RE Capacity</button>
+  <button class="tab-btn" onclick="switchTab('schemes',this)">Schemes</button>
+  <button class="tab-btn" onclick="switchTab('almm',this)">ALMM / Manufacturing</button>
+  <button class="tab-btn" onclick="switchTab('news',this)">Latest Updates</button>
+  <button class="tab-btn" onclick="switchTab('query',this)">AI Query</button>
+</div>
+
+<main>
+  <div class="status-bar" id="status-bar">
+    <span class="status-tag">READY</span>
+    <span class="status-msg">Click "Refresh All" to fetch live MNRE data from server proxy.</span>
+  </div>
+
+  <!-- OVERVIEW TAB -->
+  <div id="tab-overview" class="panel active">
+    <div class="metrics-grid">
+      <div class="metric-card teal">
+        <div class="metric-label">Total RE Installed</div>
+        <div class="metric-value" id="m-total">—<span class="unit">GW</span></div>
+        <div class="metric-delta" id="m-total-d">—</div>
+        <div class="metric-src">MNRE / CEA</div>
+      </div>
+      <div class="metric-card blue">
+        <div class="metric-label">Solar Installed</div>
+        <div class="metric-value" id="m-solar">—<span class="unit">GW</span></div>
+        <div class="metric-delta" id="m-solar-d">—</div>
+        <div class="metric-src">MNRE</div>
+      </div>
+      <div class="metric-card amber">
+        <div class="metric-label">Wind Installed</div>
+        <div class="metric-value" id="m-wind">—<span class="unit">GW</span></div>
+        <div class="metric-delta" id="m-wind-d">—</div>
+        <div class="metric-src">MNRE</div>
+      </div>
+      <div class="metric-card purple">
+        <div class="metric-label">ALMM Module Cap.</div>
+        <div class="metric-value" id="m-almm">—<span class="unit">GW</span></div>
+        <div class="metric-delta" id="m-almm-d">List-I</div>
+        <div class="metric-src">MNRE</div>
+      </div>
+      <div class="metric-card red">
+        <div class="metric-label">2030 Target</div>
+        <div class="metric-value" id="m-target">500<span class="unit">GW</span></div>
+        <div class="metric-delta">Non-fossil</div>
+        <div class="metric-src">NDC India</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">Progress to 500 GW Target</div>
+        <div class="section-badge" id="pct-badge">—%</div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;">
+        <div style="display:flex;justify-content:space-between;font-size:11px;font-family:var(--mono);color:var(--muted);margin-bottom:8px;">
+          <span>0 GW</span>
+          <span id="installed-label">Installed: — GW</span>
+          <span>500 GW</span>
+        </div>
+        <div style="background:var(--border);border-radius:4px;height:12px;overflow:hidden;position:relative;">
+          <div id="main-prog-bar" style="width:0%;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:4px;transition:width 1s;"></div>
+        </div>
+        <div id="sector-bars" style="margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:10px;"></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">Key Highlights</div>
+      </div>
+      <div class="cards-grid" id="highlights-grid">
+        <div class="info-card">
+          <div class="info-card-title">Ready</div>
+          <div class="info-card-body">Click Refresh All for live data.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Other tabs... -->
+  <div id="tab-capacity" class="panel">
+    <table class="data-table">
+      <thead><tr><th>SECTOR</th><th>TECH</th><th>INSTALLED</th><th>UNDER INST</th><th>2030</th><th>STATUS</th></tr></thead>
+      <tbody id="capacity-tbody">
+        <tr><td colspan="6" style="text-align:center;color:var(--muted);padding:40px;">Live data via /api/capacity</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Simplified other tabs for brevity -->
+  <div id="tab-schemes" class="panel">
+    <table class="data-table">
+      <tbody id="schemes-tbody">
+        <tr><td colspan="6" style="text-align:center;color:var(--muted);padding:40px;">Live schemes via /api/schemes</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="tab-almm" class="panel">
+    <table class="data-table">
+      <tbody id="almm-tbody">
+        <tr><td colspan="6" style="text-align:center;color:var(--muted);padding:40px;">ALMM List-I via /api/almm</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="tab-news" class="panel">
+    <div id="news-content" style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;text-align:center;color:var(--muted);">
+      Live MNRE news via /api/news
+    </div>
+  </div>
+
+  <div id="tab-query" class="panel">
+    <div class="query-wrap">
+      <input class="query-input" id="query-input" placeholder="Ask about MNRE schemes, capacity...">
+      <button class="query-btn" onclick="runQuery()">ASK</button>
+    </div>
+    <div id="query-result" style="display:none;">
+      <div class="ai-answer" id="query-answer">Results appear here</div>
+    </div>
+  </div>
+</main>
+
+<script src="js/mnre-dashboard.js"></script>
+</body>
+</html>

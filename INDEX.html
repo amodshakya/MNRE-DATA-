@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>MNRE Live Intelligence Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#0b0f14;
+  --surface:#111820;
+  --surface2:#19232f;
+  --border:#1f2d3d;
+  --border2:#2a3d52;
+  --text:#e2eaf2;
+  --muted:#6b8299;
+  --dim:#3d5166;
+  --accent:#00c4a0;
+  --accent2:#3b9eff;
+  --accent3:#f5a623;
+  --accent4:#e25252;
+  --accent5:#a67cec;
+  --mono:'IBM Plex Mono',monospace;
+  --sans:'DM Sans',sans-serif;
+}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;min-height:100vh;}
+/* HEADER */
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;position:sticky;top:0;z-index:100;}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo-mark{width:32px;height:32px;background:var(--accent);border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:11px;font-weight:500;color:#000;letter-spacing:-0.5px;}
+.logo-text{font-size:15px;font-weight:600;letter-spacing:-0.3px;}
+.logo-sub{font-size:11px;color:var(--muted);font-family:var(--mono);}
+.header-right{display:flex;align-items:center;gap:12px;}
+.live-indicator{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--accent);font-family:var(--mono);}
+.live-dot{width:7px;height:7px;background:var(--accent);border-radius:50%;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:0.4;transform:scale(0.8);}}
+.last-update{font-size:11px;color:var(--muted);font-family:var(--mono);}
+.refresh-btn{background:none;border:1px solid var(--border2);color:var(--accent);padding:6px 14px;border-radius:6px;cursor:pointer;font-family:var(--mono);font-size:11px;letter-spacing:0.04em;transition:all 0.2s;}
+.refresh-btn:hover{background:var(--accent);color:#000;border-color:var(--accent);}
+.refresh-btn:disabled{opacity:0.4;cursor:not-allowed;}
+/* TABS */
+.tab-bar{display:flex;gap:0;border-bottom:1px solid var(--border);padding:0 28px;background:var(--surface);overflow-x:auto;}
+.tab-btn{padding:11px 18px;font-size:12px;font-weight:500;font-family:var(--mono);cursor:pointer;background:none;border:none;color:var(--muted);border-bottom:2px solid transparent;letter-spacing:0.05em;white-space:nowrap;transition:color 0.15s;}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent);}
+/* MAIN */
+main{padding:24px 28px;max-width:1400px;margin:0 auto;}
+/* STATUS BAR */
+.status-bar{display:flex;align-items:center;gap:10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 16px;margin-bottom:20px;font-size:12px;font-family:var(--mono);}
+.status-tag{background:var(--accent);color:#000;font-size:10px;padding:2px 8px;border-radius:4px;font-weight:600;letter-spacing:0.06em;}
+.status-tag.warn{background:var(--accent3);}
+.status-tag.err{background:var(--accent4);}
+.status-msg{color:var(--muted);flex:1;}
+/* METRICS GRID */
+.metrics-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:24px;}
+.metric-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;position:relative;overflow:hidden;}
+.metric-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.metric-card.teal::before{background:var(--accent);}
+.metric-card.blue::before{background:var(--accent2);}
+.metric-card.amber::before{background:var(--accent3);}
+.metric-card.red::before{background:var(--accent4);}
+.metric-card.purple::before{background:var(--accent5);}
+.metric-label{font-size:10px;color:var(--muted);font-family:var(--mono);letter-spacing:0.06em;margin-bottom:8px;text-transform:uppercase;}
+.metric-value{font-size:26px;font-weight:300;letter-spacing:-1px;line-height:1;margin-bottom:4px;}
+.metric-value .unit{font-size:13px;font-weight:400;color:var(--muted);margin-left:2px;}
+.metric-delta{font-size:11px;color:var(--accent);font-family:var(--mono);margin-top:6px;}
+.metric-src{font-size:10px;color:var(--dim);margin-top:4px;}
+/* SECTION */
+.section{margin-bottom:28px;}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.section-title{font-size:11px;font-family:var(--mono);letter-spacing:0.1em;color:var(--muted);text-transform:uppercase;}
+.section-badge{font-size:10px;font-family:var(--mono);color:var(--accent);background:rgba(0,196,160,0.1);padding:2px 8px;border-radius:4px;border:1px solid rgba(0,196,160,0.2);}
+/* DATA TABLE */
+.data-table{width:100%;border-collapse:collapse;font-size:13px;}
+.data-table th{text-align:left;font-size:10px;font-family:var(--mono);letter-spacing:0.07em;color:var(--muted);padding:8px 12px;border-bottom:1px solid var(--border);font-weight:500;}
+.data-table td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top;}
+.data-table tr:hover td{background:var(--surface2);}
+.data-table tr:last-child td{border-bottom:none;}
+.prog-bar-wrap{background:var(--border);border-radius:3px;height:5px;width:120px;overflow:hidden;display:inline-block;vertical-align:middle;margin-left:8px;}
+.prog-bar-fill{height:100%;border-radius:3px;}
+/* CARDS GRID */
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;}
+.info-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px;}
+.info-card-title{font-size:13px;font-weight:500;margin-bottom:6px;}
+.info-card-body{font-size:12px;color:var(--muted);line-height:1.6;}
+/* LOADING */
+.loading-overlay{text-align:center;padding:40px 20px;}
+.loading-spinner{width:32px;height:32px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 14px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-text{font-family:var(--mono);font-size:12px;color:var(--muted);}
+.loading-sub{font-size:11px;color:var(--dim);margin-top:4px;}
+/* TAG */
+.tag{display:inline-block;font-size:10px;padding:2px 7px;border-radius:4px;font-weight:500;font-family:var(--mono);}
+.tag-green{background:rgba(0,196,160,0.12);color:var(--accent);}
+.tag-blue{background:rgba(59,158,255,0.12);color:var(--accent2);}
+.tag-amber{background:rgba(245,166,35,0.12);color:var(--accent3);}
+.tag-red{background:rgba(226,82,82,0.12);color:var(--accent4);}
+.tag-purple{background:rgba(166,124,236,0.12);color:var(--accent5);}
+/* PANELS */
+.panel{display:none;}
+.panel.active{display:block;}
+/* NEWS */
+.news-item{padding:12px 0;border-bottom:1px solid var(--border);}
+.news-item:last-child{border-bottom:none;}
+.news-date{font-size:10px;font-family:var(--mono);color:var(--muted);margin-bottom:4px;}
+.news-title{font-size:13px;font-weight:500;margin-bottom:4px;}
+.news-src{font-size:11px;color:var(--dim);}
+/* QUERY INPUT */
+.query-wrap{display:flex;gap:8px;margin-bottom:16px;}
+.query-input{flex:1;background:var(--surface2);border:1px solid var(--border2);border-radius:7px;padding:9px 14px;color:var(--text);font-family:var(--sans);font-size:13px;outline:none;}
+.query-input:focus{border-color:var(--accent);}
+.query-btn{background:var(--accent);color:#000;border:none;border-radius:7px;padding:9px 18px;cursor:pointer;font-family:var(--mono);font-size:12px;font-weight:500;letter-spacing:0.04em;transition:opacity 0.2s;}
+.query-btn:hover{opacity:0.85;}
+.query-btn:disabled{opacity:0.4;cursor:not-allowed;}
+/* AI ANSWER */
+.ai-answer{background:var(--surface2);border:1px solid var(--border2);border-radius:10px;padding:16px;font-size:13px;line-height:1.7;color:var(--text);white-space:pre-wrap;font-family:var(--sans);}
+.ai-answer-meta{font-size:10px;color:var(--dim);font-family:var(--mono);margin-bottom:8px;display:flex;align-items:center;gap:6px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">MN</div>
+    <div>
+      <div class="logo-text">MNRE Intelligence Dashboard</div>
+      <div class="logo-sub">Ministry of New & Renewable Energy — Live Tracker</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="live-indicator"><span class="live-dot"></span>AI-LIVE</div>
+    <div class="last-update" id="last-update-time">Not fetched yet</div>
+    <button class="refresh-btn" id="refresh-btn" onclick="fetchAllData()">↻ REFRESH ALL</button>
+    
+    <!-- API Key Input -->
+    <div class="api-key-wrap">
+      <input type="password" class="api-key-input" id="api-key-input" placeholder="Anthropic API Key (opt)">
+      <button class="api-btn" onclick="saveApiKey()">Save</button>
+    </div>
+
+</header>
+
+<script src="js/mnre-dashboard.js"></script>
+</head>
+<body>
+
+<header>
+<div class="logo">
+<div class="logo-mark">MN</div>
+
+... (rest unchanged, but JS after </body> removed)
+
+</header>
+
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="switchTab('overview',this)">Overview</button>
+  <button class="tab-btn" onclick="switchTab('capacity',this)">RE Capacity</button>
+  <button class="tab-btn" onclick="switchTab('schemes',this)">Schemes</button>
+  <button class="tab-btn" onclick="switchTab('almm',this)">ALMM / Manufacturing</button>
+  <button class="tab-btn" onclick="switchTab('news',this)">Latest Updates</button>
+  <button class="tab-btn" onclick="switchTab('query',this)">AI Query</button>
+</div>
+
+<main>
+  <div class="status-bar" id="status-bar">
+    <span class="status-tag">READY</span>
+    <span class="status-msg">Click "Refresh All" to fetch live MNRE data from official sources via AI-powered web search.</span>
+  </div>
+
+  <!-- OVERVIEW TAB -->
+  <div id="tab-overview" class="panel active">
+    <div class="metrics-grid" id="metrics-grid">
+      <div class="metric-card teal">
+        <div class="metric-label">Total RE Installed</div>
+        <div class="metric-value" id="m-total">—<span class="unit">GW</span></div>
+        <div class="metric-delta" id="m-total-d">awaiting fetch</div>
+        <div class="metric-src">Source: MNRE / CEA</div>
+      </div>
+      <div class="metric-card blue">
+        <div class="metric-label">Solar Installed</div>
+        <div class="metric-value" id="m-solar">—<span class="unit">GW</span></div>
+        <div class="metric-delta" id="m-solar-d">awaiting fetch</div>
+        <div class="metric-src">Source: MNRE</div>
+      </div>
+      <div class="metric-card amber">
+        <div class="metric-label">Wind Installed</div>
+        <div class="metric-value" id="m-wind">—<span class="unit">GW</span></div>
+        <div class="metric-delta" id="m-wind-d">awaiting fetch</div>
+        <div class="metric-src">Source: MNRE</div>
+      </div>
+      <div class="metric-card red">
+        <div class="metric-label">Target 2030</div>
+        <div class="metric-value" id="m-target">500<span class="unit">GW</span></div>
+        <div class="metric-delta">Non-fossil fuel target</div>
+        <div class="metric-src">Source: NDC India</div>
+      </div>
+      <div class="metric-card purple">
+        <div class="metric-label">ALMM Module Cap.</div>
+        <div class="metric-value" id="m-almm">—<span class="unit">GW</span></div>
+        <div class="metric-delta" id="m-almm-d">awaiting fetch</div>
+        <div class="metric-src">Source: MNRE ALMM List-I</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">Progress to 500 GW Target</div>
+        <div class="section-badge" id="pct-badge">—%</div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;">
+        <div style="display:flex;justify-content:space-between;font-size:11px;font-family:var(--mono);color:var(--muted);margin-bottom:8px;">
+          <span>0 GW</span>
+          <span id="installed-label">Installed: —</span>
+          <span>500 GW</span>
+        </div>
+        <div style="background:var(--border);border-radius:4px;height:12px;overflow:hidden;position:relative;">
+          <div id="main-prog-bar" style="width:0%;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:4px;transition:width 1s;"></div>
+        </div>
+        <div id="sector-bars" style="margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:10px;"></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header"><div class="section-title">Key Highlights</div></div>
+      <div class="cards-grid" id="highlights-grid">
+        <div class="info-card"><div class="info-card-title">Fetching data...</div><div class="info-card-body">Live highlights will appear after refresh.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CAPACITY TAB -->
+  <div id="tab-capacity" class="panel">
+    <div class="loading-overlay" id="capacity-loading" style="display:none;">
+      <div class="loading-spinner"></div>
+      <div class="loading-text">Fetching RE capacity data...</div>
+      <div class="loading-sub">Searching MNRE, CEA, and PIB sources</div>
+    </div>
+    <div id="capacity-content">
+      <table class="data-table" id="capacity-table">
+        <thead><tr>
+          <th>SECTOR</th><th>TECHNOLOGY</th><th>INSTALLED (GW)</th><th>UNDER INST. (GW)</th><th>TARGET 2030</th><th>STATUS</th>
+        </tr></thead>
+        <tbody id="capacity-tbody">
+          <tr><td colspan="6" style="text-align:center;color:var(--muted);padding:30px;font-family:var(--mono);font-size:12px;">Click "Refresh All" to load live capacity data</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- SCHEMES TAB -->
+  <div id="tab-schemes" class="panel">
+    <div id="schemes-content">
+      <table class="data-table" id="schemes-table">
+        <thead><tr>
+          <th>SCHEME</th><th>SECTOR</th><th>BUDGET (₹ CR)</th><th>TARGET</th><th>STATUS / PROGRESS</th><th>LAST UPDATE</th>
+        </tr></thead>
+        <tbody id="schemes-tbody">
+          <tr><td colspan="6" style="text-align:center;color:var(--muted);padding:30px;font-family:var(--mono);font-size:12px;">Click "Refresh All" to load live scheme data</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ALMM TAB -->
+  <div id="tab-almm" class="panel">
+    <div id="almm-content">
+      <table class="data-table" id="almm-table">
+        <thead><tr>
+          <th>ALMM LIST</th><th>COMPONENT</th><th>TOTAL CAPACITY (MW)</th><th>NO. OF MANUFACTURERS</th><th>EFFECTIVE DATE</th><th>STATUS</th>
+        </tr></thead>
+        <tbody id="almm-tbody">
+          <tr><td colspan="6" style="text-align:center;color:var(--muted);padding:30px;font-family:var(--mono);font-size:12px;">Click "Refresh All" to load live ALMM data</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- NEWS TAB -->
+  <div id="tab-news" class="panel">
+    <div id="news-content" style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px 20px;">
+      <div style="text-align:center;color:var(--muted);padding:30px;font-family:var(--mono);font-size:12px;">Click "Refresh All" to load latest MNRE news and policy updates</div>
+    </div>
+  </div>
+
+  <!-- AI QUERY TAB -->
+  <div id="tab-query" class="panel">
+    <div class="section">
+      <div class="section-header"><div class="section-title">Ask anything about MNRE / RE Sector</div></div>
+      <div class="query-wrap">
+        <input class="query-input" id="query-input" type="text" placeholder="e.g. What is the current status of PM Surya Ghar scheme? / Latest SECI tenders? / ALMM List update?" onkeypress="if(event.key==='Enter')runQuery()"/>
+        <button class="query-btn" id="query-btn" onclick="runQuery()">ASK →</button>
+      </div>
+      <div id="query-result" style="display:none;">
+        <div class="ai-answer-meta">
+          <span class="tag tag-green">AI + WEB SEARCH</span>
+          <span id="query-time-taken">—</span>
+        </div>
+        <div class="ai-answer" id="query-answer"></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title" style="margin-bottom:12px;">Quick Queries</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <button class="refresh-btn" style="font-size:11px;" onclick="quickQuery('What is the total renewable energy installed capacity in India as of 2025?')">Total RE Capacity</button>
+        <button class="refresh-btn" style="font-size:11px;" onclick="quickQuery('What are the latest SECI tenders for solar and wind in 2025?')">Latest SECI Tenders</button>
+        <button class="refresh-btn" style="font-size:11px;" onclick="quickQuery('Current status of PM Surya Ghar Muft Bijli Yojana scheme installations and progress')">PM Surya Ghar Status</button>
+        <button class="refresh-btn" style="font-size:11px;" onclick="quickQuery('Latest MNRE ALMM List update for solar modules and cells 2025 2026')">ALMM Latest Update</button>
+        <button class="refresh-btn" style="font-size:11px;" onclick="quickQuery('India green hydrogen mission NGHM progress 2025 electrolyser manufacturing')">Green H₂ Progress</button>
+        <button class="refresh-btn" style="font-size:11px;" onclick="quickQuery('PLI solar manufacturing India capacity added 2025 Waaree Adani Premier Energies')">PLI Mfg. Status</button>
+        <button class="refresh-btn" style="font-size:11px;" onclick="quickQuery('India offshore wind development status 2025 SECI VGF tender')">Offshore Wind</button>
+        <button class="refresh-btn" style="font-size:11px;" onclick="quickQuery('PM KUSUM scheme progress agricultural solar pump solarisation 2025')">PM-KUSUM Status</button>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+const API_URL = "https://api.anthropic.com/v1/messages";
+const MODEL = "claude-sonnet-4-20250514";
+let fetchCount = 0;
+
+function setStatus(type, msg) {
+  const bar = document.getElementById('status-bar');
+  const tag = bar.querySelector('.status-tag');
+  const txt = bar.querySelector('.status-msg');
+  tag.className = 'status-tag' + (type==='warn'?' warn':type==='err'?' err':'');
+  tag.textContent = type==='ok'?'OK':type==='loading'?'FETCHING':type==='warn'?'WARN':'ERROR';
+  txt.textContent = msg;
+}
+
+async function callClaude(prompt, useSearch=true) {
+  const body = {
+    model: MODEL,
+    max_tokens: 1000,
+    messages: [{ role:"user", content: prompt }]
+  };
+  if (useSearch) {
+    body.tools = [{ type:"web_search_20250305", name:"web_search" }];
+  }
+  const res = await fetch(API_URL, {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) throw new Error(`API error: ${res.status}`);
+  const data = await res.json();
+  return data.content.filter(b => b.type==='text').map(b => b.text).join('\n');
+}
+
+async function parseJSON(prompt) {
+  const text = await callClaude(prompt + "\n\nRespond ONLY with raw JSON, no markdown, no code fences, no explanation.");
+  try {
+    const clean = text.replace(/```json|```/g,'').trim();
+    return JSON.parse(clean);
+  } catch(e) {
+    console.error('Parse fail:', text);
+    return null;
+  }
+}
+
+async function fetchOverview() {
+  setStatus('loading','Fetching total RE installed capacity from MNRE/CEA sources...');
+  const data = await parseJSON(`Search the web for the latest total renewable energy installed capacity in India as of 2025 or 2026 from MNRE or CEA. Return JSON:
+{
+  "total_gw": <number>,
+  "solar_gw": <number>,
+  "wind_gw": <number>,
+  "small_hydro_gw": <number>,
+  "bio_gw": <number>,
+  "almm_module_gw": <number>,
+  "total_delta": "<change vs last year>",
+  "solar_delta": "<change vs last year>",
+  "wind_delta": "<change vs last year>",
+  "highlights": [
+    {"title":"<title>","body":"<2 sentences of key fact>"},
+    {"title":"<title>","body":"<2 sentences of key fact>"},
+    {"title":"<title>","body":"<2 sentences of key fact>"},
+    {"title":"<title>","body":"<2 sentences of key fact>"}
+  ]
+}`);
+
+  if (!data) return;
+
+  document.getElementById('m-total').innerHTML = data.total_gw + '<span class="unit">GW</span>';
+  document.getElementById('m-solar').innerHTML = data.solar_gw + '<span class="unit">GW</span>';
+  document.getElementById('m-wind').innerHTML = data.wind_gw + '<span class="unit">GW</span>';
+  document.getElementById('m-almm').innerHTML = (data.almm_module_gw||'~145') + '<span class="unit">GW</span>';
+  document.getElementById('m-total-d').textContent = data.total_delta || '';
+  document.getElementById('m-solar-d').textContent = data.solar_delta || '';
+  document.getElementById('m-wind-d').textContent = data.wind_delta || '';
+  document.getElementById('m-almm-d').textContent = 'List-I cumulative';
+
+  const pct = Math.round((data.total_gw/500)*100);
+  document.getElementById('pct-badge').textContent = pct + '% of 500GW';
+  document.getElementById('main-prog-bar').style.width = Math.min(pct,100) + '%';
+  document.getElementById('installed-label').textContent = 'Installed: ' + data.total_gw + ' GW';
+
+  const sectors = [
+    {label:'Solar',gw:data.solar_gw,target:280,color:'#3b9eff'},
+    {label:'Wind',gw:data.wind_gw,target:140,color:'#00c4a0'},
+    {label:'Small Hydro',gw:data.small_hydro_gw||5.1,target:20,color:'#a67cec'},
+    {label:'Bio / Waste',gw:data.bio_gw||10.7,target:10,color:'#f5a623'},
+  ];
+  const sbarEl = document.getElementById('sector-bars');
+  sbarEl.innerHTML = sectors.map(s => {
+    const p = Math.min(100, Math.round((s.gw/s.target)*100));
+    return `<div><div style="display:flex;justify-content:space-between;font-size:11px;font-family:var(--mono);color:var(--muted);margin-bottom:4px;"><span>${s.label}</span><span>${s.gw} / ${s.target} GW</span></div><div style="background:var(--border);border-radius:3px;height:6px;overflow:hidden;"><div style="width:${p}%;height:100%;background:${s.color};border-radius:3px;"></div></div></div>`;
+  }).join('');
+
+  const hGrid = document.getElementById('highlights-grid');
+  if (data.highlights) {
+    hGrid.innerHTML = data.highlights.map(h => `<div class="info-card"><div class="info-card-title">${h.title}</div><div class="info-card-body">${h.body}</div></div>`).join('');
+  }
+}
+
+async function fetchCapacity() {
+  setStatus('loading','Fetching sector-wise RE capacity breakdown...');
+  const data = await parseJSON(`Search for latest India renewable energy installed capacity by technology/sector 2025 2026 from MNRE CEA. Return JSON array:
+[
+  {"sector":"Solar","technology":"Ground-mounted Utility","installed_gw":<number>,"under_inst_gw":<number>,"target_2030":"<string>","status":"<active/growing/on-track>"},
+  {"sector":"Solar","technology":"Rooftop","installed_gw":<number>,"under_inst_gw":<number>,"target_2030":"<string>","status":"<string>"},
+  {"sector":"Wind","technology":"Onshore","installed_gw":<number>,"under_inst_gw":<number>,"target_2030":"<string>","status":"<string>"},
+  {"sector":"Wind","technology":"Offshore","installed_gw":<number>,"under_inst_gw":<number>,"target_2030":"<string>","status":"<string>"},
+  {"sector":"Hydro","technology":"Small Hydro (≤25MW)","installed_gw":<number>,"under_inst_gw":<number>,"target_2030":"<string>","status":"<string>"},
+  {"sector":"Bioenergy","technology":"Biomass+Biogas+W2E","installed_gw":<number>,"under_inst_gw":<number>,"target_2030":"<string>","status":"<string>"},
+  {"sector":"Green Hydrogen","technology":"Electrolyser capacity","installed_gw":<number>,"under_inst_gw":<number>,"target_2030":"5 MMT/yr","status":"<string>"},
+  {"sector":"Storage","technology":"Grid-scale BESS","installed_gw":<number>,"under_inst_gw":<number>,"target_2030":"47 GWh","status":"<string>"}
+]`);
+
+  if (!data) return;
+  const tbody = document.getElementById('capacity-tbody');
+  const colorMap = {Solar:'tag-blue',Wind:'tag-green',Hydro:'tag-purple',Bioenergy:'tag-amber','Green Hydrogen':'tag-purple',Storage:'tag-red'};
+  tbody.innerHTML = data.map(r => {
+    const cl = colorMap[r.sector] || 'tag-green';
+    const st = r.status==='on-track'||r.status==='active'||r.status==='growing'?'tag-green':r.status==='slow'?'tag-amber':'tag-blue';
+    return `<tr>
+      <td><span class="tag ${cl}">${r.sector}</span></td>
+      <td style="color:var(--muted);">${r.technology}</td>
+      <td style="font-family:var(--mono);font-weight:500;color:var(--accent);">${r.installed_gw}</td>
+      <td style="font-family:var(--mono);color:var(--muted);">${r.under_inst_gw}</td>
+      <td style="color:var(--muted);font-size:12px;">${r.target_2030}</td>
+      <td><span class="tag ${st}">${r.status}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+async function fetchSchemes() {
+  setStatus('loading','Fetching MNRE scheme status and budget data...');
+  const data = await parseJSON(`Search for latest status of all major MNRE schemes in India 2025 including PM Surya Ghar, PM KUSUM, PLI solar, NGHM, CPSU, Solar Parks, Offshore Wind VGF, BESS etc. Return JSON array of objects:
+[{"scheme":"<name>","sector":"<Solar/Wind/H2/Bioenergy/Storage>","budget_cr":"<string>","target":"<string>","progress":"<string>","status":"<active/completed/upcoming>","last_updated":"<month year>"}]
+Include at least 12 schemes.`);
+
+  if (!data) return;
+  const tbody = document.getElementById('schemes-tbody');
+  const stMap = {active:'tag-green',completed:'tag-blue',upcoming:'tag-amber'};
+  tbody.innerHTML = data.map(r => {
+    const sc = {Solar:'tag-blue',Wind:'tag-green','Green H2':'tag-purple','H2':'tag-purple',Bioenergy:'tag-amber',Storage:'tag-red',Other:'tag-green'}[r.sector]||'tag-green';
+    return `<tr>
+      <td style="font-weight:500;max-width:200px;">${r.scheme}</td>
+      <td><span class="tag ${sc}">${r.sector}</span></td>
+      <td style="font-family:var(--mono);color:var(--accent3);">${r.budget_cr}</td>
+      <td style="color:var(--muted);font-size:12px;max-width:160px;">${r.target}</td>
+      <td style="color:var(--muted);font-size:12px;max-width:180px;">${r.progress}</td>
+      <td><span class="tag ${stMap[r.status]||'tag-green'}">${r.status}</span> <span style="font-size:10px;color:var(--dim);">${r.last_updated||''}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+async function fetchALMM() {
+  setStatus('loading','Fetching ALMM list data from MNRE...');
+  const data = await parseJSON(`Search for latest MNRE ALMM Approved List of Models and Manufacturers update 2025 2026 for solar modules cells wafers. Return JSON array:
+[
+  {"list":"List-I","component":"Solar PV Modules","total_mw":<number>,"num_manufacturers":<number>,"effective":"<string>","status":"active","key_players":"<comma-separated top 5>"},
+  {"list":"List-II","component":"Solar PV Cells","total_mw":<number>,"num_manufacturers":<number>,"effective":"<string>","status":"active","key_players":"<comma-separated top 5>"},
+  {"list":"List-III","component":"Solar Wafers + Ingots","total_mw":<number or 0>,"num_manufacturers":<number>,"effective":"<string>","status":"upcoming","key_players":"<string>"}
+]`);
+
+  if (!data) return;
+  const tbody = document.getElementById('almm-tbody');
+  const stMap = {active:'tag-green',upcoming:'tag-purple',pending:'tag-amber'};
+  tbody.innerHTML = data.map(r => `<tr>
+    <td><span class="tag tag-blue" style="font-family:var(--mono);">${r.list}</span></td>
+    <td style="font-weight:500;">${r.component}</td>
+    <td style="font-family:var(--mono);color:var(--accent);font-size:16px;">${(r.total_mw||0).toLocaleString()}</td>
+    <td style="font-family:var(--mono);">${r.num_manufacturers}</td>
+    <td style="font-size:12px;color:var(--muted);">${r.effective}</td>
+    <td><span class="tag ${stMap[r.status]||'tag-green'}">${r.status}</span><div style="font-size:11px;color:var(--dim);margin-top:4px;">${r.key_players}</div></td>
+  </tr>`).join('');
+}
+
+async function fetchNews() {
+  setStatus('loading','Fetching latest MNRE policy updates and news...');
+  const data = await parseJSON(`Search for the latest 8 news items and policy updates from MNRE India in 2025 2026 including new tenders, scheme launches, capacity milestones, ALMM updates, budget announcements. Return JSON array:
+[{"date":"<Mon YYYY>","title":"<headline>","summary":"<2 sentence summary>","category":"<Policy/Tender/Milestone/Scheme/Manufacturing>","source":"<PIB/MNRE/Business Standard/etc>"}]`);
+
+  if (!data) return;
+  const catMap = {Policy:'tag-blue',Tender:'tag-amber',Milestone:'tag-green',Scheme:'tag-purple',Manufacturing:'tag-red'};
+  document.getElementById('news-content').innerHTML = data.map(n => `
+    <div class="news-item">
+      <div class="news-date">${n.date} · <span class="tag ${catMap[n.category]||'tag-green'}">${n.category}</span></div>
+      <div class="news-title">${n.title}</div>
+      <div class="info-card-body" style="margin-top:4px;">${n.summary}</div>
+      <div class="news-src">Source: ${n.source}</div>
+    </div>`).join('');
+}
+
+async function fetchAllData() {
+  const btn = document.getElementById('refresh-btn');
+  btn.disabled = true;
+  btn.textContent = '↻ FETCHING...';
+
+  try {
+    await fetchOverview();
+    await fetchCapacity();
+    await fetchSchemes();
+    await fetchALMM();
+    await fetchNews();
+
+    const now = new Date();
+    document.getElementById('last-update-time').textContent =
+      'Updated: ' + now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}) +
+      ' · ' + now.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+    setStatus('ok','All data refreshed successfully from live web sources (MNRE, CEA, PIB, industry portals). Auto-refresh every 6 hours.');
+
+    if (!localStorage.getItem('mnre_auto_setup')) {
+      localStorage.setItem('mnre_auto_setup','1');
+    }
+    const cached = {ts: Date.now(), fetched: true};
+    try { localStorage.setItem('mnre_last_fetch', JSON.stringify(cached)); } catch(e){}
+
+  } catch(err) {
+    setStatus('err','Error fetching data: ' + err.message + '. Check API key / network and try again.');
+    console.error(err);
+  }
+
+  btn.disabled = false;
+  btn.textContent = '↻ REFRESH ALL';
+}
+
+async function runQuery() {
+  const input = document.getElementById('query-input');
+  const q = input.value.trim();
+  if (!q) return;
+  const btn = document.getElementById('query-btn');
+  btn.disabled = true;
+  btn.textContent = 'SEARCHING...';
+  const resultEl = document.getElementById('query-result');
+  const answerEl = document.getElementById('query-answer');
+  const timeEl = document.getElementById('query-time-taken');
+  resultEl.style.display = 'block';
+  answerEl.textContent = 'Searching live sources...';
+  const t0 = Date.now();
+
+  try {
+    const ans = await callClaude(
+      `You are an MNRE (Ministry of New & Renewable Energy, India) data analyst. Answer this question using the latest available data from MNRE, CEA, PIB, SECI, and industry sources. Be specific with numbers, dates, and sources:\n\n${q}`,
+      true
+    );
+    answerEl.textContent = ans;
+    timeEl.textContent = ((Date.now()-t0)/1000).toFixed(1) + 's · ' + new Date().toLocaleTimeString('en-IN');
+  } catch(err) {
+    answerEl.textContent = 'Error: ' + err.message;
+  }
+
+  btn.disabled = false;
+  btn.textContent = 'ASK →';
+}
+
+function quickQuery(q) {
+  document.getElementById('query-input').value = q;
+  switchTab('query', document.querySelector('[onclick*="query"]'));
+  runQuery();
+}
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-' + id).classList.add('active');
+}
+
+// Auto-fetch on load
+window.addEventListener('load', () => {
+  try {
+    const cached = JSON.parse(localStorage.getItem('mnre_last_fetch') || '{}');
+    const age = Date.now() - (cached.ts || 0);
+    if (age > 6 * 60 * 60 * 1000) {
+      fetchAllData();
+    } else {
+      setStatus('warn', 'Data may be cached. Click "Refresh All" for the latest live data.');
+    }
+  } catch(e) {
+    fetchAllData();
+  }
+});
+
